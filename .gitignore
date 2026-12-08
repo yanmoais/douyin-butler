@@ -1,0 +1,33 @@
+# Python
+__pycache__/
+*.py[cod]
+*$py.class
+.venv/
+venv/
+env/
+*.egg-info/
+dist/
+build/
+
+# Local configuration & secrets
+.env
+.env.*
+!.env.example
+settings.json
+
+# Runtime user data, SQLite DB, browser profiles & media caches
+data/
+outputs/
+chrome-profile/
+*.db
+*.db-wal
+*.db-shm
+*.sqlite
+*.sqlite3
+*.log
+
+# OS & editor artifacts
+.DS_Store
+Thumbs.db
+.vscode/
+.idea/

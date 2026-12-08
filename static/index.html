@@ -1,0 +1,501 @@
+<!doctype html>
+<html lang="zh-CN" data-theme="dark">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>Douyin Butler · 抖音内容管家</title>
+  <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Crect width='24' height='24' rx='6' fill='%23161823'/%3E%3Ccircle cx='12' cy='12' r='5' fill='%23FE2C55'/%3E%3C/svg%3E" />
+  <link rel="stylesheet" href="/static/styles.css?v=6.8" />
+</head>
+<body>
+  <div class="app-shell">
+    <!-- Slim Left Navigation Rail -->
+    <aside class="rail">
+      <div class="rail-brand">
+        <a href="/" id="brandHome" class="brand-link">
+          <span class="brand-dot" aria-hidden="true">
+            <svg width="12" height="12" viewBox="0 0 24 24" fill="currentColor"><polygon points="8 6 19 12 8 18 8 6"/></svg>
+          </span>
+          <span>抖音管家</span>
+        </a>
+      </div>
+
+      <nav class="rail-scroll scroll-area" aria-label="主导航">
+        <div class="rail-section" id="railMain"></div>
+
+        <div class="rail-divider"></div>
+        <div class="rail-head">
+          <span>智能分类</span>
+          <button id="btnAddCat" class="rail-add" title="新建分类" aria-label="新建分类">
+            <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><path d="M12 5v14M5 12h14"/></svg>
+          </button>
+        </div>
+        <div class="rail-section" id="railCats"></div>
+
+        <div id="railColWrap" style="display:none;">
+          <div class="rail-divider"></div>
+          <div class="rail-head"><span>抖音收藏夹</span></div>
+          <div class="rail-section" id="railCols"></div>
+        </div>
+      </nav>
+
+      <div class="rail-foot">
+        <button id="btnArchiveEnt" class="rail-item" data-nav="entertainment">
+          <span class="rail-ico" aria-hidden="true">
+            <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M21 8v13H3V8"/><path d="M1 3h22v5H1z"/><path d="M10 12h4"/></svg>
+          </span>
+          <span class="rail-label">娱乐归档</span>
+          <span id="entCount" class="rail-count tabular-nums">0</span>
+        </button>
+      </div>
+    </aside>
+
+    <!-- Main Stage -->
+    <div class="stage-col">
+      <header class="topbar">
+        <div class="search-box">
+          <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg>
+          <input id="searchInput" type="search" placeholder="搜索干货标题、作者、开源项目或 AI 总结..." autocomplete="off" />
+          <span class="kbd">/</span>
+        </div>
+
+        <div class="topbar-right">
+          <button id="btnOpenImport" class="btn btn-ghost">粘贴链接</button>
+          <button id="btnSync" class="btn btn-primary btn-progress btn-sync" title="增量同步抖音收藏与喜欢">
+            <span id="btnSyncWash" class="btn-sync-wash" aria-hidden="true"></span>
+            <span class="btn-spinner" aria-hidden="true"></span>
+            <span id="btnSyncText" class="btn-sync-text">增量同步</span>
+            <span id="btnSyncPct" class="btn-sync-pct tabular-nums" style="display:none;">0%</span>
+            <span id="btnSyncFill" class="btn-progress-fill" aria-hidden="true"></span>
+          </button>
+
+          <!-- Unified Notification Bell & Popover -->
+          <div class="popover-anchor" id="notifWrap">
+            <button id="btnNotifBell" class="icon-btn bell-btn" title="消息与任务通知" aria-label="消息与任务通知" aria-expanded="false">
+              <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.65" stroke-linecap="round" stroke-linejoin="round"><path d="M6 8a6 6 0 0 1 12 0c0 7 3 9 3 9H3s3-2 3-9"/><path d="M10.3 21a1.94 1.94 0 0 0 3.4 0"/></svg>
+              <span id="notifBadge" class="bell-badge tabular-nums" style="display:none;">0</span>
+              <span id="notifLiveDot" class="bell-live-dot" style="display:none;" aria-hidden="true"></span>
+            </button>
+            <div id="notifPopover" class="notif-popover" role="dialog" aria-label="通知中心">
+              <div class="notif-head">
+                <span class="notif-title">通知中心</span>
+                <div class="notif-head-actions">
+                  <button id="btnNotifReadAll" class="link-btn">全部已读</button>
+                  <button id="btnNotifClear" class="link-btn">清空</button>
+                </div>
+              </div>
+              <div id="notifActiveTask" class="notif-active-slot" style="display:none;"></div>
+              <div id="notifList" class="notif-list scroll-area"></div>
+            </div>
+          </div>
+
+          <!-- Global AI Provider & Model Settings -->
+          <button id="btnTopAiSettings" class="icon-btn" title="模型与服务商设置" aria-label="模型与服务商设置">
+            <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.65" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 1 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 1 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 1 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9c.26.6.85 1 1.51 1H21a2 2 0 1 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1Z"/></svg>
+          </button>
+
+          <!-- Douyin Account Slot + Dropdown Menu -->
+          <div class="popover-anchor" id="accountWrap">
+            <div id="accountSlot"></div>
+            <div id="accountMenu" class="account-menu" role="menu">
+              <button class="menu-row" id="menuRefreshProfile" role="menuitem">检查登录态并刷新资料</button>
+              <button class="menu-row" id="menuRelogin" role="menuitem">重新扫码 / 切换抖音账号</button>
+              <div class="menu-divider"></div>
+              <button class="menu-row danger" id="menuLogout" role="menuitem">退出本地登录态</button>
+            </div>
+          </div>
+
+          <button id="btnTheme" class="icon-btn" title="切换深浅色" aria-label="切换深浅色">
+            <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="4"/><path d="M12 2v2m0 16v2M4.93 4.93l1.41 1.41m11.32 11.32 1.41 1.41M2 12h2m16 0h2M6.34 17.66l-1.41 1.41M19.07 4.93l-1.41 1.41"/></svg>
+          </button>
+        </div>
+      </header>
+
+      <main class="stage-scroll scroll-area" id="stageScroll">
+        <!-- Compact User Profile Hero + Top-Right Dynamic AI Batch Analyze Bar -->
+        <section class="profile-hero" id="profileHero">
+          <div class="hero-left">
+            <div class="hero-avatar" id="heroAvatar">
+              <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5"><circle cx="12" cy="8" r="4"/><path d="M4 20c1.6-4 5-6 8-6s6.4 2 8 6"/></svg>
+            </div>
+            <div class="hero-info">
+              <div class="hero-name-row">
+                <h1 id="heroName" class="hero-name">未绑定抖音账号</h1>
+                <span id="heroStatusBadge" class="status-pill">未登录</span>
+              </div>
+              <div id="heroStats" class="hero-stats tabular-nums">点击右上角登录一次，即可在本地增量同步收藏与喜欢</div>
+            </div>
+          </div>
+
+          <div class="hero-right">
+            <div class="llm-bar">
+              <button id="llmStatusBtn" class="llm-status-btn tabular-nums" title="点击配置云端或本地分析模型">检测模型配置...</button>
+              <button id="btnBatchAnalyze" class="btn btn-secondary btn-progress" style="display:none;">
+                <span class="btn-spinner" aria-hidden="true"></span>
+                <span id="btnBatchText" class="tabular-nums">AI 批量分析</span>
+                <span id="btnBatchFill" class="btn-progress-fill" aria-hidden="true"></span>
+              </button>
+            </div>
+          </div>
+        </section>
+
+        <!-- Sticky Underline Tab Strip -->
+        <div class="tab-bar">
+          <div class="tab-strip" id="tabStrip" role="tablist" aria-label="干货分类"></div>
+          <div class="tab-controls">
+            <select id="selectStatus" class="ctrl-select" aria-label="处理状态筛选">
+              <option value="">全部状态</option>
+              <option value="try">值得试</option>
+              <option value="inbox">待处理</option>
+              <option value="done">已落地</option>
+              <option value="ignored">已忽略</option>
+            </select>
+            <button id="btnClearDemo" class="btn btn-secondary" style="display:none;">清空示例</button>
+          </div>
+        </div>
+
+        <!-- 6-Column Dense Vertical 3:4 Video Poster Wall -->
+        <section id="wallContainer" class="wall-wrap"></section>
+      </main>
+    </div>
+  </div>
+
+  <!-- Near-Fullscreen Floating Theater + Right Persistent AI Drawer -->
+  <div id="theaterModal" class="theater-backdrop" role="dialog" aria-modal="true" aria-labelledby="theaterTitle">
+    <div class="theater-shell">
+      <div class="theater-stage" id="theaterStage">
+        <img id="theaterBlurBg" class="theater-blur-bg" src="" alt="" aria-hidden="true" />
+
+        <div class="theater-top-left">
+          <button id="btnCloseTheater" class="theater-circle-btn" title="返回 (Esc)" aria-label="关闭浮窗">
+            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="m15 18-6-6 6-6"/></svg>
+          </button>
+          <span id="theaterIndexPill" class="theater-index-pill tabular-nums">1 / 1</span>
+        </div>
+
+        <div class="theater-media-host" id="theaterMediaHost"></div>
+
+        <div class="theater-rail">
+          <div class="theater-nav-capsule">
+            <button id="btnPrevVideo" class="theater-rail-nav" title="上一条 (↑ / ←)" aria-label="上一条">
+              <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="m18 15-6-6-6 6"/></svg>
+            </button>
+            <button id="btnNextVideo" class="theater-rail-nav" title="下一条 (↓ / →)" aria-label="下一条">
+              <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="m6 9 6 6 6-6"/></svg>
+            </button>
+          </div>
+
+          <button id="btnRailMastered" class="theater-rail-action" title="标记已吸收落地" aria-label="标记已吸收落地">
+            <span class="rail-action-ico">
+              <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><polyline points="20 6 9 17 4 12"/></svg>
+            </span>
+            <span id="railMasteredText">吸收</span>
+          </button>
+
+          <div class="theater-rail-stat" title="点赞数">
+            <span class="rail-action-ico">
+              <svg width="18" height="18" viewBox="0 0 24 24" fill="currentColor"><path d="M12 21.35l-1.45-1.32C5.4 15.36 2 12.28 2 8.5 2 5.42 4.42 3 7.5 3c1.74 0 3.41.81 4.5 2.09C13.09 3.81 14.76 3 16.5 3 19.58 3 22 5.42 22 8.5c0 3.78-3.4 6.86-8.55 11.54L12 21.35z"/></svg>
+            </span>
+            <span id="railLikeCount" class="tabular-nums">0</span>
+          </div>
+
+          <div class="theater-rail-stat" title="收藏数">
+            <span class="rail-action-ico">
+              <svg width="18" height="18" viewBox="0 0 24 24" fill="currentColor"><polygon points="12 2 15.09 8.26 22 9.27 17 14.14 18.18 21.02 12 17.77 5.82 21.02 7 14.14 2 9.27 8.91 8.26 12 2"/></svg>
+            </span>
+            <span id="railCollectCount" class="tabular-nums">0</span>
+          </div>
+
+          <a id="railOriginLink" class="theater-rail-action" href="#" target="_blank" rel="noreferrer" title="在抖音打开原视频">
+            <span class="rail-action-ico">
+              <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M18 13v6a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h6"/><polyline points="15 3 21 3 21 9"/><line x1="10" y1="14" x2="21" y2="3"/></svg>
+            </span>
+            <span>原链</span>
+          </a>
+        </div>
+
+        <div class="theater-caption">
+          <div id="theaterAuthorLine" class="theater-author-line tabular-nums"></div>
+          <h2 id="theaterTitle" class="theater-title"></h2>
+        </div>
+
+        <div class="theater-controls" id="theaterControls">
+          <button id="btnPlayToggle" class="ctrl-icon-btn" title="播放 / 暂停 (空格)" aria-label="播放或暂停">
+            <svg id="iconPlayState" width="15" height="15" viewBox="0 0 24 24" fill="currentColor"><polygon points="7 5 20 12 7 19 7 5"/></svg>
+          </button>
+          <span id="theaterTime" class="ctrl-time tabular-nums">00:00 / 00:00</span>
+          <div id="theaterScrub" class="scrub-track" role="slider" aria-label="播放进度">
+            <div id="theaterScrubFill" class="scrub-fill"></div>
+          </div>
+          <button id="btnRate" class="ctrl-text-btn tabular-nums" title="切换倍速">1.0x</button>
+          <button id="btnMuteToggle" class="ctrl-icon-btn" title="静音 / 取消静音" aria-label="切换静音">
+            <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5"/><path d="M15.54 8.46a5 5 0 0 1 0 7.07"/></svg>
+          </button>
+        </div>
+      </div>
+
+      <!-- Right: Persistent AI Breakdown & Multi-Turn Chat Drawer -->
+      <aside class="theater-drawer">
+        <div class="drawer-head">
+          <div class="drawer-tabs" role="tablist">
+            <button class="dtab active" data-dtab="ai" role="tab" aria-selected="true">
+              <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="m12 3-1.9 5.8a2 2 0 0 1-1.3 1.3L3 12l5.8 1.9a2 2 0 0 1 1.3 1.3L12 21l1.9-5.8a2 2 0 0 1 1.3-1.3L21 12l-5.8-1.9a2 2 0 0 1-1.3-1.3L12 3Z"/></svg>
+              <span>AI 拆解</span>
+            </button>
+            <button class="dtab" data-dtab="chat" role="tab" aria-selected="false">
+              <span id="chatTabLabel">AI 对话</span>
+              <span id="chatCountBadge" class="dtab-count tabular-nums">0</span>
+            </button>
+            <button class="dtab" data-dtab="meta" role="tab" aria-selected="false">
+              <span>笔记归档</span>
+            </button>
+          </div>
+          <button id="btnCloseDrawer" class="icon-btn" title="关闭 (Esc)" aria-label="关闭">
+            <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><path d="M18 6 6 18M6 6l12 12"/></svg>
+          </button>
+        </div>
+
+        <div id="drawerBody" class="drawer-body scroll-area"></div>
+
+        <div class="drawer-composer">
+          <div class="composer-box">
+            <textarea id="chatInput" rows="1" placeholder="围绕这条视频继续追问、拆解原理或规划落地（Enter 发送）..."></textarea>
+            <div class="composer-toolbar">
+              <div class="composer-left">
+                <select id="selectChatEngine" class="composer-select" aria-label="选择对话模型"></select>
+                <button id="btnAiSettings" class="composer-gear-btn" title="管理云端与本地模型" aria-label="管理云端与本地模型">
+                  <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 1 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 1 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 1 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9c.26.6.85 1 1.51 1H21a2 2 0 1 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1Z"/></svg>
+                </button>
+              </div>
+              <button id="btnSendChat" class="composer-send" title="发送 (Enter)" aria-label="发送消息">
+                <svg id="iconSendChat" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 19V5"/><path d="m5 12 7-7 7 7"/></svg>
+              </button>
+            </div>
+          </div>
+        </div>
+      </aside>
+    </div>
+  </div>
+
+  <!-- Incremental Sync Modal -->
+  <div id="syncModal" class="modal-backdrop" role="dialog" aria-modal="true" aria-labelledby="syncModalTitle">
+    <div class="modal-card">
+      <div class="modal-head">
+        <h2 id="syncModalTitle">增量同步抖音收藏与喜欢</h2>
+        <button class="icon-btn" data-close="syncModal" aria-label="关闭">
+          <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round"><path d="M18 6 6 18M6 6l12 12"/></svg>
+        </button>
+      </div>
+      <div class="section-block">
+        <label class="section-label">同步范围（仅读取本机浏览器隔离登录态，Cookie 不外传）</label>
+        <div class="check-row">
+          <label class="check-item"><input type="checkbox" id="chkCollection" checked /> 我的收藏夹</label>
+          <label class="check-item"><input type="checkbox" id="chkLike" checked /> 我的喜欢</label>
+        </div>
+      </div>
+      <div class="section-block">
+        <label class="section-label">浏览器运行模式（仅点击开始同步时启动）</label>
+        <label class="check-item">
+          <input type="checkbox" id="chkHeadless" checked /> 后台无头模式（不弹出浏览器窗口）
+        </label>
+      </div>
+      <div class="section-block">
+        <label class="section-label" for="inputTargetCollection">只同步指定收藏夹名称（留空同步全部收藏）</label>
+        <input id="inputTargetCollection" class="field-input" placeholder="例如：开发灵感" />
+      </div>
+      <div class="modal-foot">
+        <button class="btn btn-secondary" data-close="syncModal">取消</button>
+        <button id="btnConfirmSync" class="btn btn-primary">开始同步</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Manual Import Modal -->
+  <div id="importModal" class="modal-backdrop" role="dialog" aria-modal="true" aria-labelledby="importModalTitle">
+    <div class="modal-card">
+      <div class="modal-head">
+        <h2 id="importModalTitle">粘贴抖音链接直接入库</h2>
+        <button class="icon-btn" data-close="importModal" aria-label="关闭">
+          <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round"><path d="M18 6 6 18M6 6l12 12"/></svg>
+        </button>
+      </div>
+      <div class="section-block">
+        <label class="section-label" for="inputImportUrl">抖音分享口令或视频链接</label>
+        <textarea id="inputImportUrl" class="field-textarea" placeholder="粘贴包含 douyin.com 或 v.douyin.com 链接的分享文案..."></textarea>
+      </div>
+      <div class="modal-foot">
+        <button class="btn btn-secondary" data-close="importModal">取消</button>
+        <button id="btnConfirmImport" class="btn btn-primary">解析并入库</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Add Category Modal -->
+  <div id="catModal" class="modal-backdrop" role="dialog" aria-modal="true" aria-labelledby="catModalTitle">
+    <div class="modal-card">
+      <div class="modal-head">
+        <h2 id="catModalTitle">新建自定义分类</h2>
+        <button class="icon-btn" data-close="catModal" aria-label="关闭">
+          <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round"><path d="M18 6 6 18M6 6l12 12"/></svg>
+        </button>
+      </div>
+      <div class="section-block">
+        <label class="section-label" for="inputCatName">分类名称</label>
+        <input id="inputCatName" class="field-input" placeholder="例如：Shader 与渲染、后端架构" />
+      </div>
+      <div class="modal-foot">
+        <button class="btn btn-secondary" data-close="catModal">取消</button>
+        <button id="btnConfirmCat" class="btn btn-primary">保存分类</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Unified Cloud & Local AI Model Hub Settings Modal -->
+  <div id="aiSettingsModal" class="modal-backdrop" role="dialog" aria-modal="true" aria-labelledby="aiSettingsTitle">
+    <div class="modal-card modal-card-lg">
+      <div class="modal-head">
+        <h2 id="aiSettingsTitle">模型服务与任务分工</h2>
+        <button class="icon-btn" data-close="aiSettingsModal" aria-label="关闭">
+          <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round"><path d="M18 6 6 18M6 6l12 12"/></svg>
+        </button>
+      </div>
+
+      <div class="settings-tabs" role="tablist">
+        <button type="button" class="stab active" data-stab="providers" role="tab" aria-selected="true">
+          <span>1. 服务商接入</span>
+          <span id="tabProvidersBadge" class="stab-count tabular-nums">0</span>
+        </button>
+        <button type="button" class="stab" data-stab="routing" role="tab" aria-selected="false">
+          <span>2. 任务分工</span>
+          <span id="tabRoutingDot" class="stab-dot" aria-hidden="true"></span>
+        </button>
+        <button type="button" class="stab" data-stab="persona" role="tab" aria-selected="false">
+          <span>3. 助手与背景</span>
+        </button>
+      </div>
+
+      <!-- Step 1: Master-Detail Providers Pane -->
+      <div id="settingsPaneProviders" class="settings-pane settings-pane-split">
+        <aside class="prov-sidebar">
+          <div id="providerNavList" class="prov-nav-list scroll-always"></div>
+          <div class="prov-add-box">
+            <select id="selectAddPreset" class="field-select" aria-label="选择要添加的服务商预设"></select>
+            <button type="button" id="btnAddProvider" class="btn btn-secondary prov-add-btn">+ 添加服务商</button>
+          </div>
+        </aside>
+
+        <section id="providerDetailPane" class="prov-detail"></section>
+      </div>
+
+      <!-- Step 2: Role Routing Pane (strictly validated against connected providers) -->
+      <div id="settingsPaneRouting" class="settings-pane scroll-area" style="display:none;">
+        <div id="routingGuardBanner" class="settings-alert" style="display:none;"></div>
+
+        <div class="role-section">
+          <div class="role-head">
+            <div>
+              <div class="role-title">批量分析模型（自动归类、摘要与建议）</div>
+              <div class="role-desc">同步或重分析收藏时自动运行；建议选本地模型或低成本云端模型，不指定则使用离线关键词规则。</div>
+            </div>
+          </div>
+          <div class="role-controls">
+            <div class="role-field">
+              <label class="field-sub-label" for="routeAnalysisProvider">服务商</label>
+              <select id="routeAnalysisProvider" class="field-select"></select>
+            </div>
+            <div class="role-field">
+              <label class="field-sub-label" for="routeAnalysisModel">模型</label>
+              <select id="routeAnalysisModel" class="field-select mono"></select>
+            </div>
+          </div>
+          <div id="routeAnalysisHint" class="role-hint"></div>
+        </div>
+
+        <div class="role-section">
+          <div class="role-head">
+            <div>
+              <div class="role-title">详情页对话模型（单视频多轮追问与拆解）</div>
+              <div class="role-desc">播放浮窗右侧抽屉默认使用的模型；建议选推理能力更强的模型，聊天时也可随时临时切换。</div>
+            </div>
+            <button type="button" id="btnSyncChatWithAnalysis" class="btn btn-ghost">同分析模型</button>
+          </div>
+          <div class="role-controls">
+            <div class="role-field">
+              <label class="field-sub-label" for="routeChatProvider">服务商</label>
+              <select id="routeChatProvider" class="field-select"></select>
+            </div>
+            <div class="role-field">
+              <label class="field-sub-label" for="routeChatModel">模型</label>
+              <select id="routeChatModel" class="field-select mono"></select>
+            </div>
+          </div>
+          <div id="routeChatHint" class="role-hint"></div>
+        </div>
+
+        <div class="role-section decision-section">
+          <div class="role-head">
+            <div>
+              <div class="role-title-row">
+                <span class="role-title">极速前置分流（可选 · Gemini Decision 1）</span>
+                <span id="decisionStatusBadge" class="decision-badge">未启用</span>
+              </div>
+              <div class="role-desc">不配置不影响任何功能。开启后同步时先用零输出延迟决策模型秒判分类与价值，自动过滤娱乐/水帖，仅对高价值干货跑深度总结。</div>
+            </div>
+            <label class="check-item decision-toggle">
+              <input type="checkbox" id="chkDecisionEnabled" /> 启用
+            </label>
+          </div>
+          <div id="decisionConfigBody" class="decision-body">
+            <div class="decision-key-row">
+              <input type="password" id="inputDecisionApiKey" class="field-input mono" autocomplete="off" placeholder="选填 Google AI Studio API Key（留空自动复用 Gemini 服务商或环境变量）" />
+              <button type="button" id="btnProbeDecision" class="btn btn-secondary">测试连通</button>
+              <button type="button" id="btnClearDecisionKey" class="btn btn-ghost" style="display:none;">清除</button>
+            </div>
+            <div class="decision-opts">
+              <label class="check-item"><input type="checkbox" id="chkDecisionSkipLow" checked /> 娱乐/重复内容跳过深度分析（省时间与算力）</label>
+              <label class="check-item"><input type="checkbox" id="chkDecisionUseVideo" /> 本地已缓存视频时直接识视频（更准，token 略增）</label>
+            </div>
+          </div>
+          <div id="decisionTriageHint" class="role-hint"></div>
+        </div>
+      </div>
+
+      <!-- Step 3: Persona & Optional Local CLI Pane -->
+      <div id="settingsPanePersona" class="settings-pane scroll-area" style="display:none;">
+        <div class="section-block">
+          <label class="section-label" for="inputAssistantName">助手显示名称</label>
+          <input id="inputAssistantName" class="field-input" placeholder="默认：AI 助手" />
+        </div>
+
+        <div class="section-block">
+          <label class="section-label" for="inputUserProfile">个人背景、常用设备与关注方向（选填，留空则使用通用客观分析）</label>
+          <textarea id="inputUserProfile" class="field-textarea" style="min-height:130px;" placeholder="例如：全栈开发者，主力使用 macOS，关注开源效率工具、独立游戏与本地大模型推理，希望筛选出值得动手复现的内容。"></textarea>
+        </div>
+
+        <div id="cliAgentSection" class="section-block" style="display:none;">
+          <label id="cliAgentSectionTitle" class="section-label">本机 CLI Agent 集成（高级）</label>
+          <label class="check-item">
+            <input type="checkbox" id="chkEnableCliAgent" /> <span id="cliAgentEnableLabel">在对话模型下拉框中启用本机已配置的 CLI Agent（也可在「2. 任务分工」中直接设为默认分析或对话模型）</span>
+          </label>
+          <select id="selectCliAgentModel" class="field-select mono">
+            <option value="">跟随本机 CLI 默认模型</option>
+          </select>
+        </div>
+      </div>
+
+      <div id="settingsSaveError" class="settings-save-error" style="display:none;" role="alert"></div>
+
+      <div class="modal-foot modal-foot-between">
+        <span id="settingsFootSummary" class="settings-foot-summary tabular-nums"></span>
+        <div class="modal-foot-actions">
+          <button class="btn btn-secondary" data-close="aiSettingsModal">取消</button>
+          <button id="btnSaveAiSettings" class="btn btn-primary">保存设置</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <div id="toast" class="toast" role="status" aria-live="polite"></div>
+  <script src="/static/app.js?v=6.8"></script>
+</body>
+</html>
