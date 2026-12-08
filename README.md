@@ -2,6 +2,24 @@
 
 本地优先的抖音「收藏 / 喜欢」整理、沉浸播放与 AI 干货拆解工具。把你刷到的技术教程、工具分享和灵感视频沉淀为本地 SQLite 知识库与 Markdown 笔记，支持自由接入任意**云端或本地 OpenAI 兼容大模型**。
 
+## 界面预览
+
+### 深色主题主工作台（6 列干货视频墙与分类导航）
+
+![深色主题主工作台](./docs/screenshots/home-dark.png)
+
+### 浮窗沉浸播放与 AI 拆解 / 多轮追问抽屉
+
+![浮窗沉浸播放与 AI 拆解抽屉](./docs/screenshots/theater-ai.png)
+
+### 云端 + 本地多模型中心与可选极速前置分流
+
+![多模型中心与极速前置分流](./docs/screenshots/settings-routing.png)
+
+### 浅色主题视图
+
+![浅色主题主工作台](./docs/screenshots/home-light.png)
+
 ## 核心特性
 
 - **干货筛选与 6 列沉浸视图**：按来源（收藏 / 喜欢 / 稍后再看）与自定义技术分类浏览，自动将娱乐/生活内容与干货内容分离，支持深浅色双主题切换。
@@ -36,10 +54,13 @@ douyin-butler/
 │   ├── llm/
 │   │   ├── settings.py        # 多服务商注册表与双路由配置（0600 落盘）
 │   │   ├── providers.py       # OpenAI 兼容拉取/对话/流式客户端
+│   │   ├── decision.py        # 可选 Gemini Decision 1 极速前置分流
 │   │   └── analyzer.py        # 分类、摘要、结构化拆解与对话组装
 │   └── storage/
 │       ├── db.py              # SQLite 数据层（WAL 模式）
 │       └── notes.py           # Markdown 笔记导出
+├── docs/
+│   └── screenshots/           # README 脱敏展示截图
 └── static/
     ├── index.html             # 单页工作台入口
     ├── styles.css             # 深浅双主题样式令牌
@@ -51,7 +72,7 @@ douyin-butler/
 ### 1. 环境准备（Python 3.11+）
 
 ```bash
-git clone <your-repo-url>
+git clone https://github.com/yanmoais/douyin-butler.git
 cd douyin-butler
 
 python3 -m venv .venv
